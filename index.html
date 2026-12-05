@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anotate en Club Paso — Minimercado</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --card: #111114;
+      --border: #27272a;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .logo-wrap p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input {
+      width: 100%;
+      background: #050505;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--amber); }
+    button {
+      width: 100%;
+      background: var(--amber);
+      color: #140d02;
+      border: none;
+      padding: 14px;
+      border-radius: 11px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.06); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: none;
+      line-height: 1.45;
+    }
+    .msg.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
+    .msg.warn { display: block; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.5); color: #fcd34d; }
+    .msg.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo-wrap">
+      <svg width="82" height="82" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="46" fill="#050505" stroke="#FFFFFF" stroke-width="4.5"/>
+        <text x="50" y="51" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, sans-serif" font-weight="900" font-size="25">PASO</text>
+        <text x="50" y="66" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="700" font-size="8.6" letter-spacing="0.8">MINIMARKET</text>
+      </svg>
+      <h2 style="margin-top:10px; font-size:1.35rem;">Club Paso · Sumá Puntos</h2>
+      <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
+    </div>
+
+    <form id="clubForm" onsubmit="submitRegistration(event)">
+      <div class="field">
+        <label for="dniInput">DNI (sin puntos ni espacios) *</label>
+        <input type="text" inputmode="numeric" id="dniInput" placeholder="Ej: 34567890" required />
+      </div>
+      <div class="field">
+        <label for="nameInput">Nombre Completo *</label>
+        <input type="text" id="nameInput" placeholder="Ej: Lucía Fernández" required />
+      </div>
+      <div class="field">
+        <label for="phoneInput">WhatsApp / Celular *</label>
+        <input type="text" inputmode="tel" id="phoneInput" placeholder="Ej: 3482 555555" required />
+      </div>
+      <button type="submit" id="submitBtn">✓ Anotarme en Club Paso</button>
+    </form>
+
+    <div class="msg" id="statusMsg"></div>
+  </div>
+
+  <script>
+    const DEFAULT_DB_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
+
+    function getDbBaseUrl() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromQuery = (urlParams.get('db') || '').trim().replace(/\/+$/, '');
+      return fromQuery || DEFAULT_DB_URL;
+    }
+
+    function getEndpoint() {
+      const base = getDbBaseUrl();
+      return `${base}/paso_pos_v4.json`;
+    }
+
+    function showMsg(htmlText, type) {
+      const el = document.getElementById('statusMsg');
+      el.innerHTML = htmlText;
+      el.className = 'msg ' + type;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function submitRegistration(ev) {
+      ev.preventDefault();
+      const dni = String(document.getElementById('dniInput').value || '').replace(/\D/g, '');
+      const name = String(document.getElementById('nameInput').value || '').trim();
+      const rawPhone = String(document.getElementById('phoneInput').value || '').trim();
+      const phoneDigits = rawPhone.replace(/\D/g, '');
+
+      if (!dni || dni.length < 6) {
+        showMsg('Ingresá un número de DNI válido (mínimo 6 dígitos).', 'err');
+        return;
+      }
+      if (!name) {
+        showMsg('Ingresá tu nombre y apellido completo.', 'err');
+        return;
+      }
+      if (!phoneDigits || phoneDigits.length < 8) {
+        showMsg('Ingresá un número de celular / WhatsApp válido (con característica, mínimo 8 dígitos).', 'err');
+        return;
+      }
+
+      const endpoint = getEndpoint();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error('Error de lectura');
+        const currentData = (await res.json()) || {};
+        const list = Array.isArray(currentData.customers) ? currentData.customers : [];
+        const existing = list.find(c => String(c.dni) === dni);
+        let wasExisting = false;
+
+        if (existing) {
+          wasExisting = true;
+          existing.name = name;
+          existing.phone = rawPhone;
+        } else {
+          list.unshift({
+            dni,
+            name,
+            phone: rawPhone,
+            points: 0,
+            visits: 0,
+            registeredViaQr: true,
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        const nowTs = Date.now();
+        const updatedPayload = {
+          ...currentData,
+          updatedAt: nowTs,
+          customers: list
+        };
+
+        const putRes = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedPayload)
+        });
+        if (!putRes.ok) throw new Error('Error al guardar');
+
+        document.getElementById('clubForm').reset();
+        if (wasExisting) {
+          showMsg(
+            `<strong>Ese DNI (${dni}) ya estaba anotado en Club Paso.</strong><br>` +
+            `Se actualizaron los datos a <strong>${escapeHtml(name)}</strong> (${escapeHtml(rawPhone)}).`,
+            'warn'
+          );
+        } else {
+          showMsg(
+            `¡Listo, <strong>${escapeHtml(name)}</strong>! Quedaste anotado en Club Paso con DNI <strong>${dni}</strong>. Ya podés sumar puntos en caja.`,
+            'ok'
+          );
+        }
+      } catch (err) {
+        showMsg('No se pudo conectar con la base ahora. Intentá de nuevo o avisá en caja.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Anotarme en Club Paso';
+      }
+    }
+  </script>
+</body>
+</html>
