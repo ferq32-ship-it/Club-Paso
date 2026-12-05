@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anotate en Club Paso — Minimercado</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --card: #111114;
+      --border: #27272a;
+      --text: #ffffff;
+      --muted: #a1a1aa;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+    }
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .logo-wrap p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    input {
+      width: 100%;
+      background: #050505;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--amber); }
+    button {
+      width: 100%;
+      background: var(--amber);
+      color: #140d02;
+      border: none;
+      padding: 14px;
+      border-radius: 11px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.06); }
+    .msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      display: none;
+      line-height: 1.4;
+    }
+    .msg.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
+    .msg.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .cfg-toggle {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .cfg-panel {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo-wrap">
+      <svg width="82" height="82" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="46" fill="#050505" stroke="#FFFFFF" stroke-width="4.5"/>
+        <text x="50" y="51" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, sans-serif" font-weight="900" font-size="25">PASO</text>
+        <text x="50" y="66" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="700" font-size="8.6" letter-spacing="0.8">MINIMARKET</text>
+      </svg>
+      <h2 style="margin-top:10px; font-size:1.35rem;">Club Paso · Sumá Puntos</h2>
+      <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
+    </div>
+
+    <form id="clubForm" onsubmit="submitRegistration(event)">
+      <div class="field">
+        <label for="dniInput">DNI (sin puntos ni espacios) *</label>
+        <input type="text" inputmode="numeric" id="dniInput" placeholder="Ej: 34567890" required />
+      </div>
+      <div class="field">
+        <label for="nameInput">Nombre Completo *</label>
+        <input type="text" id="nameInput" placeholder="Ej: Lucía Fernández" required />
+      </div>
+      <div class="field">
+        <label for="phoneInput">WhatsApp / Celular *</label>
+        <input type="text" inputmode="tel" id="phoneInput" placeholder="Ej: 3482 555555" required />
+      </div>
+      <button type="submit" id="submitBtn">✓ Anotarme en Club Paso</button>
+    </form>
+
+    <div class="msg" id="statusMsg"></div>
+
+    <div class="cfg-toggle" onclick="toggleCfg()">Configurar enlace de base de datos</div>
+    <div class="cfg-panel" id="cfgPanel">
+      <div class="field">
+        <label for="fbUrlInput">URL de Firebase Realtime Database</label>
+        <input type="text" id="fbUrlInput" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" />
+      </div>
+      <div class="field">
+        <label for="fbSecretInput">Secret / Token (opcional)</label>
+        <input type="password" id="fbSecretInput" placeholder="Opcional" />
+      </div>
+      <button type="button" onclick="saveFbConfig()" style="background:#27272a; color:#fff;">Guardar enlace</button>
+    </div>
+  </div>
+
+  <script>
+    const CFG_KEY = 'paso_qr_registro_cfg_v1';
+    let cfg = { firebaseUrl: '', firebaseSecret: '' };
+    try {
+      const saved = localStorage.getItem(CFG_KEY);
+      if (saved) cfg = { ...cfg, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    // Allow passing ?db=... in URL for instant QR setup
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('db')) {
+      cfg.firebaseUrl = urlParams.get('db').trim();
+    }
+
+    document.getElementById('fbUrlInput').value = cfg.firebaseUrl || '';
+    document.getElementById('fbSecretInput').value = cfg.firebaseSecret || '';
+
+    function toggleCfg() {
+      const p = document.getElementById('cfgPanel');
+      p.style.display = p.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function saveFbConfig() {
+      cfg.firebaseUrl = document.getElementById('fbUrlInput').value.trim();
+      cfg.firebaseSecret = document.getElementById('fbSecretInput').value.trim();
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+      showMsg('Enlace guardado.', true);
+    }
+
+    function showMsg(text, ok) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = text;
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+
+    function getEndpoint() {
+      const base = (cfg.firebaseUrl || '').trim().replace(/\/+$/, '');
+      if (!base) return null;
+      const sec = (cfg.firebaseSecret || '').trim();
+      return `${base}/paso_pos_v4.json` + (sec ? `?auth=${encodeURIComponent(sec)}` : '');
+    }
+
+    async function submitRegistration(ev) {
+      ev.preventDefault();
+      const dni = String(document.getElementById('dniInput').value || '').replace(/\D/g, '');
+      const name = String(document.getElementById('nameInput').value || '').trim();
+      const rawPhone = String(document.getElementById('phoneInput').value || '').trim();
+      const phoneDigits = rawPhone.replace(/\D/g, '');
+
+      if (!dni || dni.length < 6) {
+        showMsg('Ingresá un número de DNI válido (mínimo 6 dígitos).', false);
+        return;
+      }
+      if (!name) {
+        showMsg('Ingresá tu nombre y apellido completo.', false);
+        return;
+      }
+      if (!phoneDigits || phoneDigits.length < 8) {
+        showMsg('Ingresá un número de celular / WhatsApp válido (con característica, mínimo 8 dígitos).', false);
+        return;
+      }
+
+      const endpoint = getEndpoint();
+      if (!endpoint) {
+        showMsg('Falta configurar la URL de Firebase. Tocá "Configurar enlace de base de datos" o cargá tus datos en caja.', false);
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error('Error de lectura');
+        const currentData = (await res.json()) || {};
+        const list = Array.isArray(currentData.customers) ? currentData.customers : [];
+        const existing = list.find(c => String(c.dni) === dni);
+
+        if (existing) {
+          existing.name = name;
+          existing.phone = rawPhone;
+        } else {
+          list.unshift({
+            dni,
+            name,
+            phone: rawPhone,
+            points: 0,
+            visits: 0,
+            registeredViaQr: true,
+            createdAt: new Date().toISOString()
+          });
+        }
+
+        const nowTs = Date.now();
+        const updatedPayload = {
+          ...currentData,
+          updatedAt: nowTs,
+          customers: list
+        };
+
+        const putRes = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedPayload)
+        });
+        if (!putRes.ok) throw new Error('Error al guardar');
+
+        document.getElementById('clubForm').reset();
+        showMsg(`¡Listo, ${name}! Quedaste anotado en Club Paso con DNI ${dni}. Ya podés sumar puntos en caja.`, true);
+      } catch (err) {
+        showMsg('No se pudo conectar con la base ahora. Intentá de nuevo o avisá en caja.', false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Anotarme en Club Paso';
+      }
+    }
+  </script>
+</body>
+</html>
