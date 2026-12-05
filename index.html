@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Club Paso — Registro de Clientes</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #09090b;
+      --card: #121216;
+      --card-2: #18181f;
+      --border: #27272f;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+      --accent: #facc15;
+      --accent-ink: #09090b;
+      --ok-bg: #052e16;
+      --ok-border: #16a34a;
+      --ok-text: #bbf7d0;
+      --warn-bg: #3b2606;
+      --warn-border: #eab308;
+      --warn-text: #fef08a;
+      --err-bg: #3f0d12;
+      --err-border: #ef4444;
+      --err-text: #fecaca;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #181820 0%, var(--bg) 62%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .field {
+      margin-top: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 7px;
+      color: var(--text);
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-main {
+      margin-top: 22px;
+      width: 100%;
+      padding: 15px 16px;
+      border: none;
+      border-radius: 13px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-main:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 13px;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .alert.show {
+      display: block;
+    }
+
+    .alert.ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .alert.warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert.err {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-text);
+    }
+
+    .dup-actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--warn-border);
+    }
+
+    .btn-update {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--warn-text);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <svg width="58" height="58" viewBox="0 0 100 100" fill="none" aria-label="Paso Minimarket" style="flex-shrink:0;">
+        <circle cx="50" cy="50" r="46" fill="#09090b" stroke="#ffffff" stroke-width="4" />
+        <text x="50" y="52" text-anchor="middle" fill="#ffffff" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="25">PASO</text>
+        <text x="50" y="67" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="800" font-size="8.6" letter-spacing="0.9">MINIMARKET</text>
+      </svg>
+      <div>
+        <div class="brand-title">CLUB PASO</div>
+        <div class="brand-sub">Anotate con tu DNI y sumá puntos en cada compra</div>
+      </div>
+    </div>
+
+    <form id="clubForm" onsubmit="handleSubmit(event)">
+      <div class="field">
+        <label for="dni">DNI (sin puntos ni espacios) *</label>
+        <input id="dni" type="tel" inputmode="numeric" placeholder="Ej: 32123456" required />
+      </div>
+
+      <div class="field">
+        <label for="nombre">Nombre Completo *</label>
+        <input id="nombre" type="text" placeholder="Ej: Juan Pérez" required />
+      </div>
+
+      <div class="field">
+        <label for="celular">WhatsApp / Celular *</label>
+        <input id="celular" type="tel" inputmode="tel" placeholder="Ej: 3482 555555" required />
+      </div>
+
+      <button id="submitBtn" class="btn-main" type="submit">✓ Anotarme en Club Paso</button>
+    </form>
+
+    <div id="alertBox" class="alert" role="alert"></div>
+  </div>
+
+  <script>
+    const FIXED_FIREBASE_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
+    let pendingPayload = null;
+    let existingRecordKey = null;
+    let existingRecordData = null;
+
+    function getDbUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = (params.get('db') || '').trim().replace(/\/+$/, '');
+      return fromQuery || FIXED_FIREBASE_URL;
+    }
+
+    function showAlert(type, htmlContent) {
+      const box = document.getElementById('alertBox');
+      box.className = 'alert show ' + type;
+      box.innerHTML = htmlContent;
+    }
+
+    function hideAlert() {
+      const box = document.getElementById('alertBox');
+      box.className = 'alert';
+      box.innerHTML = '';
+    }
+
+    function cleanDni(raw) {
+      return String(raw || '').replace(/\D+/g, '').trim();
+    }
+
+    async function findExistingByDni(dbUrl, dni) {
+      const paths = ['/clientes.json', '/.json'];
+      for (const p of paths) {
+        try {
+          const res = await fetch(dbUrl + p);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!data || typeof data !== 'object') continue;
+
+          for (const [k, val] of Object.entries(data)) {
+            if (cleanDni(k) === dni && val && typeof val === 'object') {
+              return { key: k, data: val };
+            }
+            if (val && typeof val === 'object') {
+              const recordDni = cleanDni(val.dni || val.documento || val.id || '');
+              if (recordDni && recordDni === dni) {
+                return { key: k, data: val };
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function handleSubmit(ev) {
+      ev.preventDefault();
+      hideAlert();
+      pendingPayload = null;
+      existingRecordKey = null;
+      existingRecordData = null;
+
+      const dbUrl = getDbUrl();
+      const dni = cleanDni(document.getElementById('dni').value);
+      const nombre = document.getElementById('nombre').value.trim();
+      const celular = document.getElementById('celular').value.trim();
+
+      if (dni.length < 6) {
+        showAlert('err', 'Ingresá un número de DNI válido (sin puntos).');
+        return;
+      }
+      if (!nombre || !celular) {
+        showAlert('err', 'Completá nombre completo y celular/WhatsApp.');
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Verificando DNI...';
+
+      try {
+        const found = await findExistingByDni(dbUrl, dni);
+        const payload = {
+          dni: dni,
+          nombre: nombre,
+          celular: celular,
+          origen: 'qr_club_paso',
+          actualizadoEn: new Date().toISOString()
+        };
+
+        if (found) {
+          pendingPayload = payload;
+          existingRecordKey = found.key;
+          existingRecordData = found.data;
+          const prevNombre = found.data.nombre || 'Cliente registrado';
+          const prevCel = found.data.celular ? ' · Cel: ' + found.data.celular : '';
+
+          showAlert(
+            'warn',
+            `<strong>¡Este DNI (${dni}) ya está cargado en Club Paso!</strong><br>` +
+            `Figura a nombre de: <strong>${escapeHtml(prevNombre)}</strong>${escapeHtml(prevCel)}.<br>` +
+            `<div class="dup-actions">` +
+              `<button type="button" class="btn-small btn-update" onclick="confirmUpdateExisting()">Actualizar mis datos</button>` +
+              `<button type="button" class="btn-small btn-cancel" onclick="cancelDuplicate()">Cancelar</button>` +
+            `</div>`
+          );
+          return;
+        }
+
+        payload.creadoEn = payload.actualizadoEn;
+        const postRes = await fetch(dbUrl + '/clientes.json', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!postRes.ok) {
+          throw new Error('Error al guardar');
+        }
+
+        showAlert('ok', `¡Listo, <strong>${escapeHtml(nombre)}</strong>! Quedaste anotado en Club Paso con DNI <strong>${dni}</strong>.`);
+        document.getElementById('clubForm').reset();
+      } catch (err) {
+        showAlert('err', 'No se pudo guardar en este momento. Verificá tu conexión a internet.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Anotarme en Club Paso';
+      }
+    }
+
+    async function confirmUpdateExisting() {
+      const dbUrl = getDbUrl();
+      if (!dbUrl || !pendingPayload || !existingRecordKey) return;
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Actualizando datos...';
+
+      try {
+        const merged = Object.assign({}, existingRecordData || {}, pendingPayload, {
+          creadoEn: (existingRecordData && existingRecordData.creadoEn) || pendingPayload.actualizadoEn
+        });
+
+        const patchRes = await fetch(`${dbUrl}/clientes/${encodeURIComponent(existingRecordKey)}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged)
+        });
+
+        if (!patchRes.ok) {
+          throw new Error('Error al actualizar');
+        }
+
+        showAlert('ok', `¡Datos actualizados para DNI <strong>${pendingPayload.dni}</strong> (${escapeHtml(pendingPayload.nombre)})!`);
+        document.getElementById('clubForm').reset();
+        pendingPayload = null;
+        existingRecordKey = null;
+        existingRecordData = null;
+      } catch (e) {
+        showAlert('err', 'No se pudieron actualizar los datos en este momento.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Anotarme en Club Paso';
+      }
+    }
+
+    function cancelDuplicate() {
+      pendingPayload = null;
+      existingRecordKey = null;
+      existingRecordData = null;
+      hideAlert();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
