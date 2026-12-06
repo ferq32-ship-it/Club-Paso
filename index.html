@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>Anotate en Club Paso — Minimercado</title>
   <style>
     :root {
@@ -34,17 +35,11 @@
       padding: 24px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.8);
     }
-    .logo-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      margin-bottom: 18px;
-    }
+    .logo-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 18px; }
     .logo-wrap p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    input, select {
+    input[type="text"], select {
       width: 100%;
       background: #050505;
       border: 1px solid var(--border);
@@ -55,11 +50,12 @@
       outline: none;
     }
     input:focus, select:focus { border-color: var(--amber); }
-    .bday-row {
-      display: grid;
-      grid-template-columns: 1fr 1.35fr;
-      gap: 8px;
-    }
+    .bday-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; }
+    .check { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 0.82rem; color: #d4d4d8; line-height: 1.4; font-weight: 400; }
+    .check input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--amber); }
+    .privacy { font-size: 0.74rem; color: var(--muted); line-height: 1.45; margin: 4px 0 14px; }
+    /* Campo trampa para robots: las personas no lo ven */
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
     button.btn-submit {
       width: 100%;
       background: var(--amber);
@@ -71,46 +67,10 @@
       font-weight: 800;
       cursor: pointer;
     }
-    button.btn-submit:hover { filter: brightness(1.06); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .msg {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      display: none;
-      line-height: 1.45;
-    }
+    .msg { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; display: none; line-height: 1.45; }
     .msg.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
-    .msg.warn { display: block; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.5); color: #fcd34d; }
     .msg.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
-    .confirm-actions {
-      margin-top: 12px;
-      display: flex;
-      gap: 8px;
-    }
-    .btn-yes {
-      flex: 1;
-      background: var(--amber);
-      color: #140d02;
-      border: none;
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 0.86rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-no {
-      flex: 1;
-      background: transparent;
-      color: #fcd34d;
-      border: 1px solid rgba(245,158,11,0.55);
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
@@ -125,42 +85,42 @@
       <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
     </div>
 
-    <form id="clubForm" onsubmit="submitRegistration(event)">
+    <form id="clubForm" onsubmit="submitRegistration(event)" autocomplete="on">
       <div class="field">
         <label for="dniInput">DNI (sin puntos ni espacios) *</label>
-        <input type="text" inputmode="numeric" id="dniInput" placeholder="Ej: 34567890" required />
+        <input type="text" inputmode="numeric" id="dniInput" maxlength="9" placeholder="Ej: 34567890" required />
       </div>
       <div class="field">
-        <label for="nameInput">Nombre Completo *</label>
-        <input type="text" id="nameInput" placeholder="Ej: Lucía Fernández" required />
+        <label for="nameInput">Nombre completo *</label>
+        <input type="text" id="nameInput" maxlength="80" autocomplete="name" placeholder="Ej: Lucía Fernández" required />
       </div>
       <div class="field">
         <label for="phoneInput">WhatsApp / Celular *</label>
-        <input type="text" inputmode="tel" id="phoneInput" placeholder="Ej: 3482 555555" required />
+        <input type="text" inputmode="tel" id="phoneInput" maxlength="20" autocomplete="tel" placeholder="Ej: 3482 555555" required />
       </div>
       <div class="field">
         <label>Cumpleaños (día y mes — opcional)</label>
         <div class="bday-row">
-          <select id="bdayDayInput">
-            <option value="">Día</option>
-          </select>
+          <select id="bdayDayInput"><option value="">Día</option></select>
           <select id="bdayMonthInput">
             <option value="">Mes</option>
-            <option value="01">Enero</option>
-            <option value="02">Febrero</option>
-            <option value="03">Marzo</option>
-            <option value="04">Abril</option>
-            <option value="05">Mayo</option>
-            <option value="06">Junio</option>
-            <option value="07">Julio</option>
-            <option value="08">Agosto</option>
-            <option value="09">Septiembre</option>
-            <option value="10">Octubre</option>
-            <option value="11">Noviembre</option>
-            <option value="12">Diciembre</option>
+            <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+            <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+            <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+            <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
           </select>
         </div>
       </div>
+
+      <div class="hp" aria-hidden="true">
+        <label for="webInput">No completar</label>
+        <input type="text" id="webInput" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <label class="check"><input type="checkbox" id="consentChk" /> <span>Acepto que Paso Minimarket guarde mis datos para el Club Paso (puntos, premios y sorteos). *</span></label>
+      <label class="check"><input type="checkbox" id="promoChk" /> <span>Quiero recibir promociones y novedades por WhatsApp (opcional).</span></label>
+      <p class="privacy">Tus datos se usan solo para el Club Paso y no se comparten con terceros. Podés pedir que los modifiquemos o los borremos cuando quieras, en el local.</p>
+
       <button type="submit" id="submitBtn" class="btn-submit">✓ Anotarme en Club Paso</button>
     </form>
 
@@ -168,199 +128,86 @@
   </div>
 
   <script>
-    const DEFAULT_DB_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
-    let pendingUpdate = null;
+    // Esta página solo ENVÍA el registro a un buzón. No lee la base ni muestra datos de nadie.
+    const DB_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
+    const MAILBOX = '/club_signups';
+    const COOLDOWN_MS = 30000;
 
     (function populateDays() {
       const daySel = document.getElementById('bdayDayInput');
-      if (!daySel) return;
       for (let d = 1; d <= 31; d++) {
-        const val = String(d).padStart(2, '0');
         const opt = document.createElement('option');
-        opt.value = val;
+        opt.value = String(d).padStart(2, '0');
         opt.textContent = String(d);
         daySel.appendChild(opt);
       }
     })();
 
-    function getDbBaseUrl() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const fromQuery = (urlParams.get('db') || '').trim().replace(/\/+$/, '');
-      return fromQuery || DEFAULT_DB_URL;
-    }
-
-    function getEndpoint() {
-      const base = getDbBaseUrl();
-      return `${base}/paso_pos_v4.json`;
-    }
-
-    function showMsg(htmlText, type) {
+    function showMsg(text, type) {
       const el = document.getElementById('statusMsg');
-      el.innerHTML = htmlText;
+      el.textContent = text;
       el.className = 'msg ' + type;
     }
 
-    function hideMsg() {
-      const el = document.getElementById('statusMsg');
-      el.innerHTML = '';
-      el.className = 'msg';
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function getBirthdayString() {
-      const d = (document.getElementById('bdayDayInput')?.value || '').trim();
-      const m = (document.getElementById('bdayMonthInput')?.value || '').trim();
-      if (!d || !m) return '';
-      return `${d}/${m}`;
-    }
-
-    async function writeCustomerList(endpoint, currentData, list) {
-      const nowTs = Date.now();
-      const updatedPayload = {
-        ...currentData,
-        updatedAt: nowTs,
-        customers: list
-      };
-      const putRes = await fetch(endpoint, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedPayload)
-      });
-      if (!putRes.ok) throw new Error('Error al guardar');
+    function randomKey() {
+      let rnd = '';
+      if (window.crypto && crypto.getRandomValues) {
+        const a = new Uint32Array(2); crypto.getRandomValues(a);
+        rnd = a[0].toString(36) + a[1].toString(36);
+      } else {
+        rnd = Math.random().toString(36).slice(2, 12);
+      }
+      return Date.now() + '_' + rnd;
     }
 
     async function submitRegistration(ev) {
       ev.preventDefault();
-      hideMsg();
-      pendingUpdate = null;
+      showMsg('', '');
+      document.getElementById('statusMsg').className = 'msg';
+
+      // Los robots suelen completar el campo trampa: se ignora sin avisar.
+      if (document.getElementById('webInput').value) {
+        showMsg('¡Listo! Quedaste anotado en Club Paso.', 'ok');
+        return;
+      }
 
       const dni = String(document.getElementById('dniInput').value || '').replace(/\D/g, '');
-      const name = String(document.getElementById('nameInput').value || '').trim();
-      const rawPhone = String(document.getElementById('phoneInput').value || '').trim();
-      const phoneDigits = rawPhone.replace(/\D/g, '');
-      const birthday = getBirthdayString();
+      const name = String(document.getElementById('nameInput').value || '').replace(/[<>"`]/g, '').replace(/\s+/g, ' ').trim();
+      const phone = String(document.getElementById('phoneInput').value || '').replace(/\D/g, '');
+      const bd = document.getElementById('bdayDayInput').value || '';
+      const bm = document.getElementById('bdayMonthInput').value || '';
+      const consent = document.getElementById('consentChk').checked;
+      const promo = document.getElementById('promoChk').checked;
 
-      if (!dni || dni.length < 6) {
-        showMsg('Ingresá un número de DNI válido (mínimo 6 dígitos).', 'err');
-        return;
-      }
-      if (!name) {
-        showMsg('Ingresá tu nombre y apellido completo.', 'err');
-        return;
-      }
-      if (!phoneDigits || phoneDigits.length < 8) {
-        showMsg('Ingresá un número de celular / WhatsApp válido (con característica, mínimo 8 dígitos).', 'err');
-        return;
-      }
+      if (dni.length < 6 || dni.length > 9) { showMsg('Ingresá un DNI válido (de 6 a 9 números).', 'err'); return; }
+      if (name.length < 3) { showMsg('Ingresá tu nombre y apellido completo.', 'err'); return; }
+      if (phone.length < 8 || phone.length > 15) { showMsg('Ingresá un celular / WhatsApp válido, con característica (mínimo 8 números).', 'err'); return; }
+      if ((bd && !bm) || (!bd && bm)) { showMsg('Para el cumpleaños elegí el día y el mes, o dejalo en blanco.', 'err'); return; }
+      if (!consent) { showMsg('Para anotarte tenés que aceptar el uso de tus datos para el Club Paso.', 'err'); return; }
 
-      const endpoint = getEndpoint();
+      const last = Number(localStorage.getItem('club_last_submit') || 0);
+      if (Date.now() - last < COOLDOWN_MS) { showMsg('Esperá unos segundos antes de anotar a otra persona.', 'err'); return; }
+
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = 'Verificando...';
-
+      btn.textContent = 'Enviando...';
       try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error('Error de lectura');
-        const currentData = (await res.json()) || {};
-        const list = Array.isArray(currentData.customers) ? currentData.customers : [];
-        const existingIndex = list.findIndex(c => String(c.dni) === dni);
-
-        if (existingIndex !== -1) {
-          const prev = list[existingIndex] || {};
-          pendingUpdate = {
-            endpoint,
-            currentData,
-            list,
-            existingIndex,
-            dni,
-            name,
-            rawPhone,
-            birthday
-          };
-          const bdayPreview = birthday ? ` · Cumple: ${birthday}` : '';
-          showMsg(
-            `<strong>El DNI ${dni} ya está cargado</strong> a nombre de <strong>${escapeHtml(prev.name || '')}</strong> (${escapeHtml(prev.phone || '')}).<br>` +
-            `¿Querés modificar los datos a <strong>${escapeHtml(name)}</strong> (${escapeHtml(rawPhone)}${bdayPreview})?` +
-            `<div class="confirm-actions">` +
-              `<button type="button" class="btn-yes" onclick="confirmUpdate()">Sí, modificar</button>` +
-              `<button type="button" class="btn-no" onclick="cancelUpdate()">No, cancelar</button>` +
-            `</div>`,
-            'warn'
-          );
-          return;
-        }
-
-        btn.textContent = 'Guardando...';
-        list.unshift({
-          dni,
-          name,
-          phone: rawPhone,
-          birthday,
-          points: 0,
-          visits: 0,
-          registeredViaQr: true,
-          createdAt: new Date().toISOString()
+        const record = { dni, name, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
+        const res = await fetch(DB_URL + MAILBOX + '/' + randomKey() + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
         });
-
-        await writeCustomerList(endpoint, currentData, list);
-
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        try { localStorage.setItem('club_last_submit', String(Date.now())); } catch (e) {}
         document.getElementById('clubForm').reset();
-        showMsg(
-          `¡Listo, <strong>${escapeHtml(name)}</strong>! Quedaste anotado en Club Paso con DNI <strong>${dni}</strong>. Ya podés sumar puntos en caja.`,
-          'ok'
-        );
+        showMsg('¡Listo, ' + name + '! Quedaste anotado en Club Paso. En tu próxima compra ya sumás puntos con tu DNI.', 'ok');
       } catch (err) {
-        showMsg('No se pudo conectar con la base ahora. Intentá de nuevo o avisá en caja.', 'err');
+        showMsg('No se pudo enviar ahora. Probá de nuevo en un momento o anotate en caja.', 'err');
       } finally {
         btn.disabled = false;
         btn.textContent = '✓ Anotarme en Club Paso';
       }
-    }
-
-    async function confirmUpdate() {
-      if (!pendingUpdate) return;
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = 'Modificando...';
-
-      try {
-        const { endpoint, currentData, list, existingIndex, dni, name, rawPhone, birthday } = pendingUpdate;
-        const nextList = [...list];
-        const prevItem = nextList[existingIndex] || {};
-        nextList[existingIndex] = {
-          ...prevItem,
-          dni,
-          name,
-          phone: rawPhone,
-          birthday: birthday || prevItem.birthday || ''
-        };
-
-        await writeCustomerList(endpoint, currentData, nextList);
-
-        pendingUpdate = null;
-        document.getElementById('clubForm').reset();
-        showMsg(
-          `Datos actualizados para el DNI <strong>${dni}</strong>: <strong>${escapeHtml(name)}</strong> (${escapeHtml(rawPhone)}).`,
-          'ok'
-        );
-      } catch (err) {
-        showMsg('No se pudieron modificar los datos ahora. Intentá de nuevo.', 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '✓ Anotarme en Club Paso';
-      }
-    }
-
-    function cancelUpdate() {
-      pendingUpdate = null;
-      hideMsg();
     }
   </script>
 </body>
