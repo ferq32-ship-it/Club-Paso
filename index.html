@@ -71,6 +71,35 @@
     .msg { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; display: none; line-height: 1.45; }
     .msg.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7; }
     .msg.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .raffle-note { margin-top: 10px; font-size: 0.8rem; color: #fbbf24; text-align: center; line-height: 1.4; }
+    /* Ticket dorado al anotarse */
+    #ticketBox { display: none; text-align: center; position: relative; }
+    #ticketBox h3 { font-size: 1.5rem; margin: 6px 0 2px; }
+    #ticketBox .sub { color: #d4d4d8; font-size: 0.95rem; margin-bottom: 16px; }
+    .golden-ticket {
+      position: relative; margin: 0 auto 16px; max-width: 340px; padding: 20px 22px; border-radius: 14px;
+      background: linear-gradient(135deg, #b8860b 0%, #f7d774 22%, #fff3b0 38%, #e6b422 55%, #f9e08b 72%, #a87908 100%);
+      color: #3b2a00; box-shadow: 0 10px 30px rgba(230,180,34,0.35), inset 0 0 0 2px rgba(255,255,255,0.35);
+      overflow: hidden; animation: ticketIn 0.7s cubic-bezier(.2,1.4,.4,1) both;
+    }
+    .golden-ticket::before, .golden-ticket::after {   /* muescas de entrada troquelada */
+      content: ''; position: absolute; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%; background: var(--card);
+    }
+    .golden-ticket::before { left: -13px; } .golden-ticket::after { right: -13px; }
+    .golden-ticket .inner { border: 2px dashed rgba(59,42,0,0.45); border-radius: 9px; padding: 14px 10px; position: relative; z-index: 1; }
+    .golden-ticket .big { font-weight: 900; font-size: 1.12rem; letter-spacing: 0.04em; }
+    .golden-ticket .month { font-weight: 800; font-size: 1.05rem; margin-top: 2px; }
+    .golden-ticket .chips { margin-top: 10px; font-size: 0.86rem; font-weight: 700; }
+    .golden-ticket .shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.65) 45%, transparent 60%); transform: translateX(-120%); animation: shine 2.6s ease-in-out 0.6s infinite; z-index: 2; pointer-events: none; }
+    @keyframes shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+    @keyframes ticketIn { from { transform: scale(0.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+    #ticketBox .info { font-size: 0.9rem; color: #e4e4e7; line-height: 1.5; }
+    #ticketBox .legal { font-size: 0.76rem; color: #a1a1aa; margin-top: 10px; }
+    #ticketBox .wa { font-size: 0.84rem; color: #6ee7b7; margin-top: 10px; }
+    .again { margin-top: 16px; background: transparent; color: #fbbf24; border: 1px solid rgba(251,191,36,0.5); }
+    .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+    @media (prefers-reduced-motion: reduce) { .golden-ticket, .golden-ticket .shine, .confetti { animation: none !important; } .confetti { display: none; } }
   </style>
 </head>
 <body>
@@ -122,7 +151,27 @@
       <p class="privacy">Tus datos se usan solo para el Club Paso y no se comparten con terceros. Podés pedir que los modifiquemos o los borremos cuando quieras, en el local.</p>
 
       <button type="submit" id="submitBtn" class="btn-submit">✓ Anotarme en Club Paso</button>
+      <p class="raffle-note">🎟️ Al anotarte sumás 1 chance para el sorteo del mes. Sin obligación de compra.</p>
     </form>
+
+    <div id="ticketBox" aria-live="polite">
+      <div style="font-size:2.4rem;">🎉</div>
+      <h3 id="ticketHello">¡Listo!</h3>
+      <div class="sub">Ya sos parte del <strong>Club Paso</strong>.</div>
+      <div class="golden-ticket">
+        <div class="shine"></div>
+        <div class="inner">
+          <div style="font-size:1.6rem;">🎟️</div>
+          <div class="big">YA ESTÁS PARTICIPANDO GRATIS</div>
+          <div class="month" id="ticketMonth">del sorteo del mes</div>
+          <div class="chips">1 chance · 1.º, 2.º y 3.º premio</div>
+        </div>
+      </div>
+      <div class="info">Cada compra con tu DNI te suma <strong>puntos y más chances</strong>.<br>Decí tu DNI en la caja al pagar.</div>
+      <div class="wa" id="ticketWa" style="display:none;">💬 Te vamos a escribir por WhatsApp para darte la bienvenida.</div>
+      <div class="legal">Sin obligación de compra. Bases en el local.</div>
+      <button type="button" class="btn-submit again" onclick="showFormAgain()">Anotar a otra persona</button>
+    </div>
 
     <div class="msg" id="statusMsg"></div>
   </div>
@@ -158,6 +207,37 @@
         rnd = Math.random().toString(36).slice(2, 12);
       }
       return Date.now() + '_' + rnd;
+    }
+
+    function showTicket(name, promo) {
+      const first = String(name || '').trim().split(/\s+/)[0] || '';
+      document.getElementById('ticketHello').textContent = first ? '¡Listo, ' + first + '!' : '¡Listo!';
+      document.getElementById('ticketMonth').textContent = 'del sorteo de ' + new Date().toLocaleDateString('es-AR', { month: 'long' });
+      document.getElementById('ticketWa').style.display = promo ? 'block' : 'none';
+      document.getElementById('clubForm').style.display = 'none';
+      document.querySelector('.logo-wrap p').style.display = 'none';
+      document.getElementById('statusMsg').className = 'msg';
+      document.getElementById('ticketBox').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const colors = ['#fbbf24', '#f7d774', '#34d399', '#60a5fa', '#f472b6', '#ffffff'];
+        for (let i = 0; i < 70; i++) {
+          const c = document.createElement('div');
+          c.className = 'confetti';
+          c.style.left = Math.random() * 100 + 'vw';
+          c.style.background = colors[i % colors.length];
+          c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's';
+          c.style.animationDelay = (Math.random() * 0.5) + 's';
+          c.style.borderRadius = i % 3 === 0 ? '50%' : '2px';
+          document.body.appendChild(c);
+          setTimeout(() => c.remove(), 4200);
+        }
+      }
+    }
+    function showFormAgain() {
+      document.getElementById('ticketBox').style.display = 'none';
+      document.getElementById('clubForm').style.display = 'block';
+      document.querySelector('.logo-wrap p').style.display = '';
     }
 
     async function submitRegistration(ev) {
@@ -201,7 +281,7 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         try { localStorage.setItem('club_last_submit', String(Date.now())); } catch (e) {}
         document.getElementById('clubForm').reset();
-        showMsg('¡Listo, ' + name + '! Quedaste anotado en Club Paso. En tu próxima compra ya sumás puntos con tu DNI.', 'ok');
+        showTicket(name, promo);
       } catch (err) {
         showMsg('No se pudo enviar ahora. Probá de nuevo en un momento o anotate en caja.', 'err');
       } finally {
