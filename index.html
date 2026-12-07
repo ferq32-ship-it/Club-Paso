@@ -99,6 +99,21 @@
     .again { margin-top: 16px; background: transparent; color: #fbbf24; border: 1px solid rgba(251,191,36,0.5); }
     .confetti { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; }
     @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+    /* Pestañas: anotarme / ver mis chances */
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #050505; border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+    .tabs button { background: transparent; color: var(--muted); border: none; padding: 10px 6px; border-radius: 9px; font-size: 0.88rem; font-weight: 700; cursor: pointer; }
+    .tabs button.on { background: var(--amber); color: #140d02; }
+    #lookupBox { display: none; }
+    .res { display: none; text-align: center; }
+    .res h3 { font-size: 1.35rem; margin-bottom: 10px; }
+    .res .chances { background: linear-gradient(135deg, #b8860b 0%, #f7d774 30%, #fff3b0 50%, #e6b422 75%, #a87908 100%); color: #3b2a00; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .res .chances .n { font-size: 2.6rem; font-weight: 900; line-height: 1; }
+    .res .chances .t { font-weight: 800; margin-top: 4px; }
+    .res .chances .d { font-size: 0.86rem; font-weight: 700; margin-top: 6px; }
+    .res .row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 0.92rem; text-align: left; }
+    .res .row b { color: #fbbf24; }
+    .res .sec { text-align: left; margin-top: 14px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+    .res .legal { font-size: 0.74rem; color: var(--muted); margin-top: 14px; line-height: 1.45; }
     @media (prefers-reduced-motion: reduce) { .golden-ticket, .golden-ticket .shine, .confetti { animation: none !important; } .confetti { display: none; } }
   </style>
 </head>
@@ -112,6 +127,27 @@
       </svg>
       <h2 style="margin-top:10px; font-size:1.35rem;">Club Paso · Sumá Puntos</h2>
       <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabJoin" class="on" onclick="showTab('join')">✍️ Anotarme</button>
+      <button type="button" id="tabLookup" onclick="showTab('lookup')">🎟️ Ver mis chances</button>
+    </div>
+
+    <div id="lookupBox">
+      <form id="lookupForm" onsubmit="lookupChances(event)" autocomplete="on">
+        <div class="field">
+          <label for="lkDni">Tu DNI</label>
+          <input type="text" inputmode="numeric" id="lkDni" maxlength="12" placeholder="Ej: 34567890" required />
+        </div>
+        <div class="field">
+          <label for="lkLast4">Últimos 4 números de tu celular</label>
+          <input type="text" inputmode="numeric" id="lkLast4" maxlength="4" placeholder="Ej: 5555" autocomplete="off" required />
+        </div>
+        <button type="submit" id="lookupBtn" class="btn-submit">Ver mis chances</button>
+        <p class="raffle-note">Pedimos el celular para que nadie más vea tus datos.</p>
+      </form>
+      <div class="res" id="lookupRes" aria-live="polite"></div>
     </div>
 
     <form id="clubForm" onsubmit="submitRegistration(event)" autocomplete="on">
@@ -146,9 +182,9 @@
         <input type="text" id="webInput" tabindex="-1" autocomplete="off" />
       </div>
 
-      <label class="check"><input type="checkbox" id="consentChk" /> <span>Acepto que Paso Minimarket guarde mis datos para el Club Paso (puntos, premios y sorteos). *</span></label>
+      <label class="check"><input type="checkbox" id="consentChk" /> <span>Acepto que Paso Minimarket guarde mis datos y lo que compro para el Club Paso (puntos, premios, sorteos y beneficios). *</span></label>
       <label class="check"><input type="checkbox" id="promoChk" /> <span>Quiero recibir promociones y novedades por WhatsApp (opcional).</span></label>
-      <p class="privacy">Tus datos se usan solo para el Club Paso y no se comparten con terceros. Podés pedir que los modifiquemos o los borremos cuando quieras, en el local.</p>
+      <p class="privacy">Tus datos se usan solo para el Club Paso y no se comparten con terceros. Podés pedir que los modifiquemos o los borremos cuando quieras, en el local. Si cambiaste de celular, volvé a anotarte con tu DNI y tu nombre como la primera vez y se actualiza solo.</p>
 
       <button type="submit" id="submitBtn" class="btn-submit">✓ Anotarme en Club Paso</button>
       <p class="raffle-note">🎟️ Al anotarte sumás 1 chance para el sorteo del mes. Sin obligación de compra.</p>
@@ -177,7 +213,10 @@
   </div>
 
   <script>
-    // Esta página solo ENVÍA el registro a un buzón. No lee la base ni muestra datos de nadie.
+    // Esta página ENVÍA el registro a un buzón y nunca lee la base. La consulta de chances pasa por
+    // la función "club" de Firebase, que pide DNI + últimos 4 números del celular y solo devuelve
+    // datos de ese socio (nombre de pila, puntos, chances, puesto).
+    const CLUB_FN = 'https://us-central1-pasominimarket.cloudfunctions.net/club';
     const DB_URL = 'https://pasominimarket-default-rtdb.firebaseio.com';
     const MAILBOX = '/club_signups';
     const COOLDOWN_MS = 30000;
@@ -239,6 +278,70 @@
       document.getElementById('clubForm').style.display = 'block';
       document.querySelector('.logo-wrap p').style.display = '';
     }
+
+    function showTab(which) {
+      const join = which !== 'lookup';
+      document.getElementById('tabJoin').classList.toggle('on', join);
+      document.getElementById('tabLookup').classList.toggle('on', !join);
+      document.getElementById('lookupBox').style.display = join ? 'none' : 'block';
+      document.getElementById('clubForm').style.display = join ? 'block' : 'none';
+      document.getElementById('ticketBox').style.display = 'none';
+      document.querySelector('.logo-wrap p').textContent = join ? 'Anotate con tu DNI y empezá a sumar puntos en cada compra.' : '¿Ya sos socio? Mirá tus chances, tus puntos y los premios del mes.';
+      document.querySelector('.logo-wrap p').style.display = '';
+      document.getElementById('statusMsg').className = 'msg';
+    }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function money(n) { return '$' + Number(n || 0).toLocaleString('es-AR'); }
+    function lookupAgain() {
+      document.getElementById('lookupRes').style.display = 'none';
+      document.getElementById('lookupForm').style.display = 'block';
+      document.getElementById('lkLast4').value = '';
+    }
+    async function lookupChances(ev) {
+      ev.preventDefault();
+      document.getElementById('statusMsg').className = 'msg';
+      const dni = String(document.getElementById('lkDni').value || '').replace(/\D/g, '');
+      const last4 = String(document.getElementById('lkLast4').value || '').replace(/\D/g, '');
+      if (dni.length < 6 || dni.length > 9) { showMsg('Ingresá tu DNI (de 6 a 9 números).', 'err'); return; }
+      if (last4.length !== 4) { showMsg('Ingresá los últimos 4 números de tu celular.', 'err'); return; }
+      const btn = document.getElementById('lookupBtn');
+      btn.disabled = true; btn.textContent = 'Buscando...';
+      try {
+        const res = await fetch(CLUB_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dni, last4 }) });
+        let d = null; try { d = await res.json(); } catch (e) {}
+        if (!d || !d.ok) { showMsg((d && d.error) || 'No se pudo consultar ahora. Probá en un rato.', 'err'); return; }
+        const medal = ['🥇', '🥈', '🥉'];
+        const p = d.prizes || {};
+        const hasPrizes = p.p1 || p.p2 || p.p3 || p.fid;
+        const placeTxt = d.place ? (d.place + '.º de ' + (d.members || d.place)) : 'todavía sin puntos este mes';
+        let html = `<h3>¡Hola${d.name ? ', ' + esc(d.name) : ''}! 👋</h3>
+          <div class="chances"><div class="n">${Number(d.chances || 0)}</div>
+            <div class="t">${Number(d.chances) === 1 ? 'chance' : 'chances'} para el sorteo de ${esc(d.monthLabel)}</div>
+            <div class="d">⏳ ${d.daysLeft === 1 ? 'Falta 1 día' : 'Faltan ' + Number(d.daysLeft) + ' días'} · se sortea el ${esc(d.drawLabel)}</div></div>
+          <div class="row"><span>⭐ Tus puntos</span><b>${Number(d.points || 0).toLocaleString('es-AR')}</b></div>
+          <div class="row"><span>🏆 Puntos sumados este mes</span><b>${Number(d.monthPoints || 0).toLocaleString('es-AR')}</b></div>
+          <div class="row"><span>📊 Tu puesto en el ranking</span><b>${esc(placeTxt)}</b></div>`;
+        if (hasPrizes) {
+          html += `<div class="sec">Premios de ${esc(d.monthLabel)}</div>` +
+            [p.p1, p.p2, p.p3].map((x, i) => x ? `<div class="row"><span>${medal[i]} Sorteo ${i + 1}.º</span><b>${esc(x)}</b></div>` : '').join('') +
+            (p.fid ? `<div class="row"><span>🏆 1.º del ranking</span><b>${esc(p.fid)}</b></div>` : '');
+        }
+        if (d.top && d.top.length) {
+          html += `<div class="sec">Ranking del mes</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
+        }
+        html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes${d.chanceStep ? ' y suman 1 chance más cada ' + money(d.chanceStep) + ' de compra' : ''}. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
+          <button type="button" class="btn-submit again" onclick="lookupAgain()">Consultar otro DNI</button>`;
+        const box = document.getElementById('lookupRes');
+        box.innerHTML = html;
+        box.style.display = 'block';
+        document.getElementById('lookupForm').style.display = 'none';
+      } catch (err) {
+        showMsg('No se pudo consultar ahora. Revisá tu conexión y probá de nuevo.', 'err');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Ver mis chances';
+      }
+    }
+    if (/[?&#](consulta|chances)/i.test(location.search + location.hash)) showTab('lookup');
 
     async function submitRegistration(ev) {
       ev.preventDefault();
