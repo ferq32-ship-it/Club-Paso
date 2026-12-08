@@ -329,7 +329,7 @@
         if (d.top && d.top.length) {
           html += `<div class="sec">Ranking del mes</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
         }
-        html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes${d.chanceStep ? ' y suman 1 chance más cada ' + money(d.chanceStep) + ' de compra' : ''}. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
+        html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes y suman chances con sus compras. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
           <button type="button" class="btn-submit again" onclick="lookupAgain()">Consultar otro DNI</button>`;
         const box = document.getElementById('lookupRes');
         box.innerHTML = html;
