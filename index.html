@@ -156,8 +156,12 @@
         <input type="text" inputmode="numeric" id="dniInput" maxlength="9" placeholder="Ej: 34567890" required />
       </div>
       <div class="field">
-        <label for="nameInput">Nombre completo *</label>
-        <input type="text" id="nameInput" maxlength="80" autocomplete="name" placeholder="Ej: Lucía Fernández" required />
+        <label for="nameInput">Nombre *</label>
+        <input type="text" id="nameInput" maxlength="40" autocomplete="given-name" placeholder="Ej: Lucía" required />
+      </div>
+      <div class="field">
+        <label for="lastNameInput">Apellido *</label>
+        <input type="text" id="lastNameInput" maxlength="40" autocomplete="family-name" placeholder="Ej: Fernández" required />
       </div>
       <div class="field">
         <label for="phoneInput">WhatsApp / Celular *</label>
@@ -355,7 +359,10 @@
       }
 
       const dni = String(document.getElementById('dniInput').value || '').replace(/\D/g, '');
-      const name = String(document.getElementById('nameInput').value || '').replace(/[<>"`]/g, '').replace(/\s+/g, ' ').trim();
+      const clean = (v) => String(v || '').replace(/[<>"`]/g, '').replace(/\s+/g, ' ').trim();
+      const fn = clean(document.getElementById('nameInput').value).slice(0, 40);
+      const ln = clean(document.getElementById('lastNameInput').value).slice(0, 40);
+      const name = (fn + ' ' + ln).trim();
       const phone = String(document.getElementById('phoneInput').value || '').replace(/\D/g, '');
       const bd = document.getElementById('bdayDayInput').value || '';
       const bm = document.getElementById('bdayMonthInput').value || '';
@@ -363,7 +370,8 @@
       const promo = document.getElementById('promoChk').checked;
 
       if (dni.length < 6 || dni.length > 9) { showMsg('Ingresá un DNI válido (de 6 a 9 números).', 'err'); return; }
-      if (name.length < 3) { showMsg('Ingresá tu nombre y apellido completo.', 'err'); return; }
+      if (fn.length < 2) { showMsg('Escribí tu nombre.', 'err'); return; }
+      if (ln.length < 2) { showMsg('Escribí tu apellido.', 'err'); return; }
       if (phone.length < 8 || phone.length > 15) { showMsg('Ingresá un celular / WhatsApp válido, con característica (mínimo 8 números).', 'err'); return; }
       if ((bd && !bm) || (!bd && bm)) { showMsg('Para el cumpleaños elegí el día y el mes, o dejalo en blanco.', 'err'); return; }
       if (!consent) { showMsg('Para anotarte tenés que aceptar el uso de tus datos para el Club Paso.', 'err'); return; }
@@ -375,7 +383,7 @@
       btn.disabled = true;
       btn.textContent = 'Enviando...';
       try {
-        const record = { dni, name, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
+        const record = { dni, name, fn, ln, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
         const res = await fetch(DB_URL + MAILBOX + '/' + randomKey() + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
