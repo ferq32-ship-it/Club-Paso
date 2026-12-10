@@ -383,7 +383,9 @@
       btn.disabled = true;
       btn.textContent = 'Enviando...';
       try {
-        const record = { dni, name, fn, ln, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
+        // Las reglas de Firebase solo aceptan estos campos: nombre y apellido viajan juntos en "name"
+        // (la caja los separa sola).
+        const record = { dni, name, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
         const res = await fetch(DB_URL + MAILBOX + '/' + randomKey() + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
