@@ -115,6 +115,15 @@
     .res .sec { text-align: left; margin-top: 14px; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
     .res .legal { font-size: 0.74rem; color: var(--muted); margin-top: 14px; line-height: 1.45; }
     @media (prefers-reduced-motion: reduce) { .golden-ticket, .golden-ticket .shine, .confetti { animation: none !important; } .confetti { display: none; } }
+    /* v29: premios del mes con foto (visibles sin poner el DNI) */
+    .prizes { margin: 0 0 16px; }
+    .prizes h3 { font-size: 0.95rem; margin-bottom: 8px; text-align: center; }
+    .prizes .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .prize { background: #0b0b0b; border: 1px solid #27272a; border-radius: 14px; overflow: hidden; text-align: center; }
+    .prize img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #111; }
+    .prize .pl { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+    .prize .pn { font-weight: 800; font-size: 0.9rem; padding: 2px 8px 10px; }
+    .prizes .note { font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -128,6 +137,8 @@
       <h2 style="margin-top:10px; font-size:1.35rem;">Club Paso · Sumá Puntos</h2>
       <p>Anotate con tu DNI y empezá a sumar puntos en cada compra.</p>
     </div>
+
+    <div class="prizes" id="prizesBox" style="display:none;"></div>
 
     <div class="tabs" role="tablist">
       <button type="button" id="tabJoin" class="on" onclick="showTab('join')">✍️ Anotarme</button>
@@ -356,6 +367,33 @@
       }
     }
     if (/[?&#](consulta|chances)/i.test(location.search + location.hash)) showTab('lookup');
+
+    // v29: premios del mes con foto. Solo se leen los premios (la nube no deja ver nada de los socios).
+    async function loadPrizes() {
+      try {
+        const res = await fetch(DB_URL + '/club_premios.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d || typeof d !== 'object') return;
+        const ar = new Date(Date.now() - 3 * 3600000);
+        let ym = ar.getUTCFullYear() + '-' + String(ar.getUTCMonth() + 1).padStart(2, '0');
+        if (ym === '2026-12') ym = '2027-01';   // diciembre y enero son un solo sorteo
+        if (d.ym !== ym) return;
+        const slots = [['p1', '🥇 1.º del sorteo'], ['p2', '🥈 2.º del sorteo'], ['p3', '🥉 3.º del sorteo'], ['fid', '🏆 1.º del ranking']];
+        const okImg = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v);
+        const items = slots.filter(([k]) => d[k] && (d[k].t || okImg(d[k].img)));
+        if (!items.length) return;
+        const label = (ym === '2027-01') ? 'diciembre y enero' : String(d.label || '').replace(/\s+\d{4}$/, '');
+        const box = document.getElementById('prizesBox');
+        box.innerHTML = '<h3>🎁 Premios de ' + esc(label) + '</h3><div class="grid">' + items.map(([k, l]) => {
+          const p = d[k];
+          return '<div class="prize">' + (okImg(p.img) ? '<img src="' + p.img + '" alt="' + esc(p.t || l) + '"/>' : '') +
+            '<div class="pl">' + l + '</div><div class="pn">' + esc(p.t || '') + '</div></div>';
+        }).join('') + '</div><div class="note">Sin obligación de compra. Bases en el local.</div>';
+        box.style.display = 'block';
+      } catch (e) {}
+    }
+    loadPrizes();
 
     async function submitRegistration(ev) {
       ev.preventDefault();
