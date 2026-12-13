@@ -317,13 +317,23 @@
         const medal = ['🥇', '🥈', '🥉'];
         const p = d.prizes || {};
         const hasPrizes = p.p1 || p.p2 || p.p3 || p.fid;
-        const placeTxt = d.place ? (d.place + '.º de ' + (d.members || d.place)) : 'todavía sin puntos este mes';
+        // Diciembre 2026 y enero 2027 son un solo sorteo, el 1 de febrero (las chances de diciembre siguen sumando).
+        const ar = new Date(Date.now() - 3 * 3600000);
+        const ymAr = ar.getUTCFullYear() + '-' + String(ar.getUTCMonth() + 1).padStart(2, '0');
+        let periodo = 'este mes', rankTit = 'Ranking del mes';
+        if (ymAr === '2026-12' || ymAr === '2027-01') {
+          d.monthLabel = 'diciembre y enero';
+          d.drawLabel = '1 de febrero';
+          if (ymAr === '2026-12') d.daysLeft = Number(d.daysLeft || 0) + 31;
+          periodo = 'en diciembre y enero'; rankTit = 'Ranking de diciembre y enero';
+        }
+        const placeTxt = d.place ? (d.place + '.º de ' + (d.members || d.place)) : 'todavía sin puntos ' + periodo;
         let html = `<h3>¡Hola${d.name ? ', ' + esc(d.name) : ''}! 👋</h3>
           <div class="chances"><div class="n">${Number(d.chances || 0)}</div>
             <div class="t">${Number(d.chances) === 1 ? 'chance' : 'chances'} para el sorteo de ${esc(d.monthLabel)}</div>
             <div class="d">⏳ ${d.daysLeft === 1 ? 'Falta 1 día' : 'Faltan ' + Number(d.daysLeft) + ' días'} · se sortea el ${esc(d.drawLabel)}</div></div>
           <div class="row"><span>⭐ Tus puntos</span><b>${Number(d.points || 0).toLocaleString('es-AR')}</b></div>
-          <div class="row"><span>🏆 Puntos sumados este mes</span><b>${Number(d.monthPoints || 0).toLocaleString('es-AR')}</b></div>
+          <div class="row"><span>🏆 Puntos sumados ${esc(periodo)}</span><b>${Number(d.monthPoints || 0).toLocaleString('es-AR')}</b></div>
           <div class="row"><span>📊 Tu puesto en el ranking</span><b>${esc(placeTxt)}</b></div>`;
         if (hasPrizes) {
           html += `<div class="sec">Premios de ${esc(d.monthLabel)}</div>` +
@@ -331,7 +341,7 @@
             (p.fid ? `<div class="row"><span>🏆 1.º del ranking</span><b>${esc(p.fid)}</b></div>` : '');
         }
         if (d.top && d.top.length) {
-          html += `<div class="sec">Ranking del mes</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
+          html += `<div class="sec">${esc(rankTit)}</div>` + d.top.map((t, i) => `<div class="row"><span>${medal[i] || ''} ${esc(t.n)}</span><b>${Number(t.p || 0).toLocaleString('es-AR')} pts</b></div>`).join('');
         }
         html += `<p class="legal">Todos los socios tienen 1 chance gratis por mes y suman chances con sus compras. Decí tu DNI en la caja al pagar.<br>Sin obligación de compra. Consulte en los locales de venta.</p>
           <button type="button" class="btn-submit again" onclick="lookupAgain()">Consultar otro DNI</button>`;
