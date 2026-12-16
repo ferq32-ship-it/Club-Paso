@@ -434,11 +434,16 @@
         // Las reglas de Firebase solo aceptan estos campos: nombre y apellido viajan juntos en "name"
         // (la caja los separa sola).
         const record = { dni, name, phone, bd, bm, consent: true, promo, createdAt: Date.now() };
-        const res = await fetch(DB_URL + MAILBOX + '/' + randomKey() + '.json', {
+        // v30: un registro pendiente por DNI (la clave es el DNI). Si ya hay uno esperando, no se puede pisar.
+        const res = await fetch(DB_URL + MAILBOX + '/' + dni + '.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(record)
         });
+        if (res.status === 401 || res.status === 403) {
+          showMsg('Ya recibimos un registro con ese DNI y se está cargando. En unos minutos ya podés consultar tus puntos. Si necesitás cambiar algo, consultá en la caja.', 'ok');
+          return;
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         try { localStorage.setItem('club_last_submit', String(Date.now())); } catch (e) {}
         document.getElementById('clubForm').reset();
